@@ -128,6 +128,8 @@ const Snd=(()=>{
     record(){if(!ac)return;const t=now();[72,76,79,84,79,84,88].forEach((n,i)=>{tone(sfxG,'square',mtof(n),t+i*.09,i===6?.5:.12,.14);tone(sfxG,'triangle',mtof(n-12),t+i*.09,.15,.1)});noise(sfxG,t+.55,.6,.2,'highpass',6000)},
     flame(){if(!ac)return;const t=now();noise(sfxG,t,.9,.45,'lowpass',600,2400,.7);noise(sfxG,t,.25,.3,'bandpass',300,1200,2);tone(sfxG,'sawtooth',110,t,.4,.12,220)},
     rocket(){if(!ac)return;const t=now();noise(sfxG,t,1.3,.6,'bandpass',200,4000,.8);tone(sfxG,'square',160,t,.9,.14,1200);[60,64,67,72].forEach((n,i)=>tone(sfxG,'triangle',mtof(n+12),t+.15+i*.07,.15,.12))},
+    boing(){if(!ac)return;const t=now();tone(sfxG,'sine',140,t,.35,.22,520);tone(sfxG,'triangle',280,t+.02,.25,.06,900)},
+    warp(){if(!ac)return;const t=now();tone(sfxG,'sine',300,t,.45,.12,1600);tone(sfxG,'sine',1600,t+.2,.35,.08,400);noise(sfxG,t,.5,.08,'bandpass',800,3000,2)},
     calm(){if(!ac)return;const t=now();[79,83,86,91].forEach((n,i)=>tone(sfxG,'sine',mtof(n),t+i*.09,.9,.1));noise(sfxG,t,.6,.12,'highpass',3000,800)},
     star(i){if(!ac)return;tone(sfxG,'triangle',mtof(81+i*4),now(),.2,.18);tone(sfxG,'sine',mtof(93+i*4),now(),.25,.08)}
   };
