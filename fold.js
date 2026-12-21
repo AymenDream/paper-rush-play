@@ -18,6 +18,10 @@ function foldPaper(layers,p0,p1){const dx=p1[0]-p0[0],dy=p1[1]-p0[1],l=Math.hypo
       if(r.some(p=>p[1]<-20||p[1]>300||p[0]<-20))bad=bad||'Ça sort de la feuille';
       move.push(r.reverse())}}
   if(mA<40)return{ok:false,why:'Rien à plier ici'};
+  // plis réalistes d'avion en papier : on ramène le papier vers le milieu ou vers l'arrière depuis le nez, jamais vers l'extérieur ni la queue vers l'avant
+  if(!bad&&n[0]<-.2)bad='Plie vers le milieu, pas vers l’extérieur';
+  if(!bad&&n[1]<-.55)bad='On ne replie pas la queue vers l’avant';
+  if(!bad){const all=stay.concat(move);let mx=0;for(let x=5;x<100;x+=10)for(let y=5;y<280;y+=10){let c=0;for(const L of all)if(inside(L,x,y))c++;mx=Math.max(mx,c)}if(mx>8)bad='Trop épais : le papier ne se plie plus'}
   return{ok:!bad,why:bad||'',layers:stay.concat(move.reverse()),moving:move.length,n,m}}
 // stats de vol à partir de la forme
 function coverage(layers){const cells=[];for(let gx=0;gx<50;gx++)for(let gy=-5;gy<145;gy++){const x=gx*2+1,y=gy*2+1;let c=0;for(const L of layers)if(inside(L,x,y))c++;if(c)cells.push([x,y,c])}return cells}

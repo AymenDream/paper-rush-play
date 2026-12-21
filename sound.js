@@ -21,73 +21,61 @@ const Snd=(()=>{
     fl.type=ftype;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);fl.Q.value=q;
     env(g,t,.004,vol,dur);s.connect(fl);fl.connect(g);g.connect(dest);s.start(t,Math.random());s.stop(t+dur+.05)}
 
-  // ----- Musique : chill-hop solaire en ré majeur, 96 BPM, morceau de 32 mesures qui évolue -----
-  // Intro (4) → A (8) → B avec refrain (8) → A' mélodie variée (8) → pause (4), puis ça recommence avec d'autres variations
-  const BPM=96,STEP=60/BPM/4,SWING=.14;
-  const CH={D:[[50,54,57,61],38],Bm:[[50,54,57,59],35],Em:[[52,55,59,62],40],A:[[52,55,57,61],45],
-            G:[[50,54,55,59],43],Fm:[[52,54,57,61],42],As:[[50,52,55,57],45]};
-  const SA=['D','Bm','Em','A','D','Bm','Em','A'],SB=['G','Fm','Em','As','G','Fm','Bm','A'];
-  const FORM=[...SA.slice(0,4),...SA,...SB,...SA,...SB.slice(4)].map((c,i)=>({c,sec:i<4?'intro':i<12?'A':i<20?'B':i<28?'A2':'brk'}));
-  const PENTA=[62,64,66,69,71,74,76,78,81];
-  const RHY=[[1,0,0,1,0,0,1,0,0,0,1,0,1,0,0,0],[1,0,1,0,0,0,1,0,0,1,0,0,0,0,0,0],[0,0,1,0,1,0,0,1,0,0,0,0,1,0,1,0],[1,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0]];
-  // refrain fixe (mesures 1-2 et 5-6 de la partie B) : c'est lui qu'on retient
-  const HOOK={0:74,3:76,6:78,10:76,12:74,18:71,22:69,26:71,28:74};
-  let step=0,nextT=0,timer=null,lofi,rev,dly,drumG,cycle=0,melN=5,phrase=null;
+  // ----- Musique : lo-fi calme, 74 BPM, accords jazzy, piano électrique, vinyle qui crépite -----
+  // A (8 mesures) → A (8) → B (8) → A (8), avec des variations de mélodie à chaque tour
+  const BPM=74,STEP=60/BPM/4,SWING=.17;
+  const CH={F:[[53,57,60,64,67],41],Em:[[52,55,59,62],40],Dm:[[50,53,57,60,64],38],C:[[48,52,55,59,62],36],G:[[50,53,55,60,62],43],
+            Am:[[52,55,57,60,64],45],Bb:[[50,53,57,60,64],46],G6:[[50,52,55,59],43]};
+  const A=['F','Em','Dm','C','F','Em','Dm','G'],B=['Am','F','C','G6','Am','Bb','F','G'];
+  const FORM=[...A,...A,...B,...A].map((c,i)=>({c,sec:i<8?'A1':i<16?'A2':i<24?'B':'A3'}));
+  const PENTA=[64,67,69,72,74,76,79,81];
+  let step=0,nextT=0,timer=null,lofi,rev,dly,drumG,cycle=0,phrase=null,crackle=null;
   let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
   function startMusic(){
-    lofi=ac.createBiquadFilter();lofi.type='lowpass';lofi.frequency.value=2600;lofi.Q.value=.4;lofi.connect(musicG);
-    // réverbe générée (pas de fichier)
-    rev=ac.createConvolver();const L=ac.sampleRate*2.2,ir=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3)}
-    rev.buffer=ir;const rg=ac.createGain();rg.gain.value=.35;rev.connect(rg);rg.connect(lofi);
-    // écho pour la mélodie
-    dly=ac.createDelay(1);dly.delayTime.value=STEP*3;const fb=ac.createGain();fb.gain.value=.32;const df=ac.createBiquadFilter();df.type='lowpass';df.frequency.value=2200;
-    dly.connect(df);df.connect(fb);fb.connect(dly);const dg=ac.createGain();dg.gain.value=.4;df.connect(dg);dg.connect(lofi);
-    drumG=ac.createGain();drumG.gain.value=.5;drumG.connect(lofi);
+    lofi=ac.createBiquadFilter();lofi.type='lowpass';lofi.frequency.value=2000;lofi.Q.value=.5;const warm=ac.createBiquadFilter();warm.type='lowshelf';warm.frequency.value=200;warm.gain.value=3;lofi.connect(warm);warm.connect(musicG);
+    rev=ac.createConvolver();const L=ac.sampleRate*2.6,ir=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.6)}
+    rev.buffer=ir;const rg=ac.createGain();rg.gain.value=.4;rev.connect(rg);rg.connect(lofi);
+    dly=ac.createDelay(1.5);dly.delayTime.value=STEP*3;const fb=ac.createGain();fb.gain.value=.35;const df=ac.createBiquadFilter();df.type='lowpass';df.frequency.value=1600;
+    dly.connect(df);df.connect(fb);fb.connect(dly);const dg=ac.createGain();dg.gain.value=.45;df.connect(dg);dg.connect(lofi);
+    drumG=ac.createGain();drumG.gain.value=.7;drumG.connect(lofi);
+    // crépitement de vinyle, en continu et très doux
+    const cb=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),cd=cb.getChannelData(0);for(let i=0;i<cd.length;i++){cd[i]=(Math.random()*2-1)*.04;if(Math.random()<.0007)cd[i]=(Math.random()<.5?-1:1)*(.4+Math.random()*.5)}
+    crackle=ac.createBufferSource();crackle.buffer=cb;crackle.loop=true;const ch=ac.createBiquadFilter();ch.type='bandpass';ch.frequency.value=2500;ch.Q.value=.6;const cg=ac.createGain();cg.gain.value=.12;crackle.connect(ch);ch.connect(cg);cg.connect(musicG);crackle.start();
     nextT=now()+.1;timer=setInterval(sched,25)}
-  function sched(){while(nextT<now()+.15){const sw=(step%2)?STEP*SWING:0;playStep(step,nextT+sw);step++;if(step>=FORM.length*16){step=0;cycle++}nextT+=STEP}}
+  function sched(){while(nextT<now()+.2){const sw=(step%2)?STEP*SWING:0;try{playStep(step,nextT+sw)}catch(e){}step++;if(step>=FORM.length*16){step=0;cycle++}nextT+=STEP}}
   const out=(n,send)=>{n.connect(lofi);if(send){const s=ac.createGain();s.gain.value=send;n.connect(s);s.connect(rev)}};
-  // piano électrique (petite synthèse FM)
-  function ep(n,t,dur,vol){const f=mtof(n),c=ac.createOscillator(),m=ac.createOscillator(),mg=ac.createGain(),g=ac.createGain();
-    c.frequency.value=f;m.frequency.value=f;mg.gain.setValueAtTime(f*1.4,t);mg.gain.exponentialRampToValueAtTime(f*.15,t+.35);m.connect(mg);mg.connect(c.frequency);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(vol*.3,t+.45);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-    c.connect(g);out(g,.5);c.start(t);m.start(t);c.stop(t+dur+.05);m.stop(t+dur+.05)}
-  function pad(notes,t,dur,vol){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g=ac.createGain();
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.9);g.gain.setValueAtTime(vol,t+dur-.4);g.gain.linearRampToValueAtTime(0,t+dur);f.connect(g);out(g,.7);
-    for(const n of notes)for(const d of[-7,7]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=mtof(n+12);o.detune.value=d;o.connect(f);o.start(t);o.stop(t+dur+.05)}}
-  function bass(n,t,dur,vol){const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();o.type='sine';o2.type='triangle';o.frequency.value=mtof(n);o2.frequency.value=mtof(n);
-    const g2=ac.createGain();g2.gain.value=.3;o2.connect(g2);g2.connect(g);o.connect(g);env(g,t,.008,vol,dur);out(g,0);o.start(t);o2.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05)}
-  function lead(n,t,dur,vol){const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='triangle';o.frequency.value=mtof(n);f.type='lowpass';f.frequency.value=3000;
-    const v=ac.createOscillator(),vg=ac.createGain();v.frequency.value=5;vg.gain.value=6;v.connect(vg);vg.connect(o.detune);
-    env(g,t,.01,vol,dur);o.connect(f);f.connect(g);out(g,.3);const s=ac.createGain();s.gain.value=.6;g.connect(s);s.connect(dly);o.start(t);v.start(t);o.stop(t+dur+.05);v.stop(t+dur+.05)}
-  function kick(t,v){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);env(g,t,.003,v,.3);o.connect(g);g.connect(drumG);o.start(t);o.stop(t+.35)}
-  function snare(t,v){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=2200;f.Q.value=.7;env(g,t,.002,v,.16);
-    s.connect(f);f.connect(g);g.connect(drumG);const r=ac.createGain();r.gain.value=.5;g.connect(r);r.connect(rev);s.start(t,Math.random());s.stop(t+.2);
-    const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(160,t+.05);env(og,t,.002,v*.4,.07);o.connect(og);og.connect(drumG);o.start(t);o.stop(t+.1)}
-  function hat(t,v,open){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=7500;env(g,t,.001,v,open?.22:.035);s.connect(f);f.connect(g);g.connect(drumG);s.start(t,Math.random());s.stop(t+.3)}
-  function newPhrase(ch){const r=RHY[Math.floor(rnd()*RHY.length)],r2=RHY[Math.floor(rnd()*RHY.length)],notes={};const tones=CH[ch][0].map(n=>n%12);
-    let k=melN;for(let i=0;i<32;i++){if(!(i<16?r[i]:r2[i-16]))continue;k=Math.max(2,Math.min(PENTA.length-1,k+[-2,-1,-1,1,1,2][Math.floor(rnd()*6)]));notes[i]=PENTA[k]}
-    const last=Math.max(...Object.keys(notes).map(Number));let best=0,bd=99;PENTA.forEach((p,j)=>{if(tones.includes(p%12)&&Math.abs(j-k)<bd){bd=Math.abs(j-k);best=j}});notes[last]=PENTA[best];melN=best;return notes}
-  function playStep(s,t){const bar=s>>4,i=s&15,F=FORM[bar],[notes,root]=CH[F.c],sec=F.sec,full=hype&&sec!=='intro'&&sec!=='brk';
-    if(i===0&&bar===0)seed=cycle*7919+13;
-    const vel=.85+Math.random()*.3;
-    // nappe : toujours là, douce
-    if(i===0)pad(notes,t,STEP*16+.3,sec==='brk'||sec==='intro'?.05:.028);
-    // piano électrique
-    if(i===0)notes.forEach((n,k)=>ep(n,t+k*.012,1.6,.07*vel));
-    if(sec!=='intro'&&(i===6||i===11&&(bar%2===1||full)))notes.forEach((n,k)=>ep(n+(k===0?12:0),t,.35,.04*vel));
-    // basse
-    if(sec!=='intro'&&sec!=='brk'||hype&&sec==='brk'){const pat={0:[0,.5],6:[0,.22],8:[7,.2],10:[0,.25],14:[12,.15]};const b=pat[i];if(b&&(i!==8||bar%2))bass(root+b[0],t,b[1]+.12,.5*vel)}
-    // mélodie : refrain fixe en B, phrases variées en A'
-    if(i===0&&bar%2===0)phrase=sec==='A2'||sec==='A'&&cycle>0?newPhrase(F.c):null;
-    if(sec==='B'){const bi=(bar-12)%4,j=bi*16+i;if(bi<2&&HOOK[j])lead(HOOK[j]+(bar>=16?(j===28?-3:0):0),t,.5,.09)}
-    else if(phrase&&(hype||sec==='A2')){const n=phrase[(bar%2)*16+i];if(n)lead(n,t,.4,.075*vel)}
-    // batterie
-    const dv=full?1:.0;
-    if(full){if(i===0||i===10||(i===7&&bar%4===3))kick(t,.8*vel);
-      if(i===4||i===12)snare(t,.32*vel);if(i===15&&Math.random()<.2)snare(t,.08);
-      if(bar%8===7&&i>=12)snare(t,.12+(i-12)*.05)}
-    if(sec!=='intro'){if(i%2===0)hat(t,(i%4===2?.09:.05)*(full?1:.6),full&&i===14&&bar%2===1);else if(full&&Math.random()<.5)hat(t,.03)}
-    else if(i===4||i===12)hat(t,.04)}
+  // piano électrique (Rhodes) : sinus + petite cloche FM, léger trémolo, notes un peu désaccordées comme une cassette
+  function ep(n,t,dur,vol){const f=mtof(n)*(1+(Math.random()-.5)*.006),c=ac.createOscillator(),m=ac.createOscillator(),mg=ac.createGain(),g=ac.createGain(),tr=ac.createOscillator(),tg=ac.createGain();
+    c.type='sine';c.frequency.value=f;m.type='sine';m.frequency.value=f*7;mg.gain.setValueAtTime(f*1.4,t);mg.gain.exponentialRampToValueAtTime(f*.05,t+.35);m.connect(mg);mg.connect(c.frequency);
+    tr.frequency.value=4.5;tg.gain.value=vol*.18;tr.connect(tg);tg.connect(g.gain);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.setTargetAtTime(vol*.45,t+.05,.4);g.gain.setTargetAtTime(0,t+dur,.25);
+    c.connect(g);out(g,.5);for(const o of[c,m,tr]){o.start(t);o.stop(t+dur+1.2)}}
+  function pad(notes,t,dur,vol){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+1.2);g.gain.setTargetAtTime(0,t+dur-.6,.5);f.connect(g);out(g,.7);
+    notes.forEach(n=>{for(const d of[-5,5]){const o=ac.createOscillator();o.type='triangle';o.frequency.value=mtof(n+12);o.detune.value=d;o.connect(f);o.start(t);o.stop(t+dur+2)}})}
+  function bass(n,t,dur,vol){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=mtof(n);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setTargetAtTime(0,t+dur,.12);o.connect(g);g.connect(lofi);o.start(t);o.stop(t+dur+.8)}
+  function lead(n,t,dur,vol){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=mtof(n);const v=ac.createOscillator(),vg=ac.createGain();v.frequency.value=5;vg.gain.value=3;v.connect(vg);vg.connect(o.detune);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.setTargetAtTime(0,t+dur,.18);o.connect(g);out(g,.4);g.connect(dly);for(const x of[o,v]){x.start(t);x.stop(t+dur+1)}}
+  function kick(t,v){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(drumG);o.start(t);o.stop(t+.4)}
+  function snare(t,v){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=1800;f.Q.value=.7;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);s.connect(f);f.connect(g);g.connect(drumG);
+    const s2=ac.createGain();s2.gain.value=.25;g.connect(s2);s2.connect(rev);s.start(t,Math.random());s.stop(t+.25);const o=ac.createOscillator(),og=ac.createGain();o.frequency.value=190;og.gain.setValueAtTime(v*.4,t);og.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(og);og.connect(drumG);o.start(t);o.stop(t+.1)}
+  function hat(t,v){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f);f.connect(g);g.connect(drumG);s.start(t,Math.random());s.stop(t+.06)}
+  function newPhrase(){const p={};let k=Math.floor(rnd()*4)+2;for(let i=0;i<32;i++)if(rnd()<(i%4===0?.32:.12)){k=Math.max(0,Math.min(PENTA.length-1,k+Math.floor(rnd()*5)-2));p[i]=PENTA[k]}return p}
+  function playStep(s,t){const bar=s>>4,i=s&15,F=FORM[bar],[notes,root]=CH[F.c],sec=F.sec;
+    if(i===0&&bar===0)seed=cycle*7919+13;const vel=.8+Math.random()*.3;
+    if(i===0)pad(notes,t,STEP*16+.4,.03);
+    // accords « traînés » comme au piano, sur le 1 et en syncope
+    if(i===0)notes.forEach((n,k)=>ep(n,t+k*.025,STEP*9,.1*vel));
+    if(i===10&&bar%2===1)notes.slice(1).forEach((n,k)=>ep(n,t+k*.02,STEP*5,.06*vel));
+    // basse ronde
+    if(i===0)bass(root,t,STEP*6,.32*vel);if(i===7)bass(root+(bar%2?7:0),t,STEP*3,.22*vel);if(i===12&&bar%4===3)bass(root+12,t,STEP*2,.18);
+    // mélodie clairsemée, différente à chaque tour
+    if(i===0&&bar%2===0)phrase=sec==='A1'&&cycle===0?null:newPhrase();
+    if(phrase){const n=phrase[(bar%2)*16+i];if(n)lead(n,t,STEP*3,.06*vel)}
+    // batterie douce (plus présente en vol)
+    const dv=hype?1:.75;
+    if(i===0||(i===10&&bar%2===0)||(i===7&&bar%4===3))kick(t,.55*dv*vel);
+    if(i===4||i===12)snare(t,.16*dv*vel);
+    if(i%2===0)hat(t,(i%4===2?.05:.028)*dv*vel);else if(Math.random()<.25)hat(t,.015*dv)}
 
   // ----- Effets -----
   const S={
@@ -95,7 +83,7 @@ const Snd=(()=>{
     cycle(){mode=(mode+1)%3;try{localStorage.setItem('zak.sound',mode)}catch(e){}applyMode();return mode},
     get mode(){return mode},
     setVolumes(m,s){volM=m;volS=s;applyMode()},
-    setHype(v){hype=v;if(lofi)lofi.frequency.setTargetAtTime(v?5000:2400,now(),.6)},
+    setHype(v){hype=v;if(lofi)lofi.frequency.setTargetAtTime(v?2800:1900,now(),.8)},
     click(){if(!ac)return;const t=now();tone(sfxG,'square',880,t,.05,.12,1320)},
     grab(){if(!ac)return;const t=now();noise(sfxG,t,.06,.25,'bandpass',3000,1800,2)},
     fold(){if(!ac)return;const t=now();noise(sfxG,t,.12,.5,'bandpass',1200,5000,1.5);noise(sfxG,t+.1,.05,.4,'highpass',4000);tone(sfxG,'triangle',520,t+.1,.12,.25,780)},

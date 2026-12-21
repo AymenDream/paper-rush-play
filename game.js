@@ -175,7 +175,7 @@ function spawnChunk(z0){const ev=run.ev.id,far=Math.min(1,-z0/600),n=2+Math.floo
     ()=>{for(let k=0;k<3;k++)mkBalloon((R()-.5)*12,2.2+R()*5,z0-k*7-R()*4)},
     ()=>{for(let k=0;k<2;k++){const z=z0-k*12-R()*6,y=2.2+R()*4,x=(R()-.5)*14,m=birdMesh();m.position.set(x,y,z);scene.add(m);extras.push({kind:'bird',x,y,z,mesh:m,hit:false,vx:(R()<.5?-1:1)*(1.5+R()*1.5),ph:R()*6,near:false})}},
     ()=>{const z=z0-R()*20,x=(R()-.5)*14,r=2.2+R()*1.2;const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,20,28,1,true),thermM);m.position.set(x,10,z);scene.add(m);thermals.push({x,z,r,mesh:m,up:1.2+R()*.5,hit:false})}];
-  for(let i=0;i<n;i++)F[Math.floor(R()*F.length)]();
+  for(let i=0;i<n;i++)F[Math.floor(R()*F.length)]();if(gameMode==='endless')F[0]();
   if(R()<.07)rings.push(mkRing((R()-.5)*6,6+R()*3,z0-20,true));
   if(ev==='mystery'&&R()<.5)mkPU('mystery',(R()-.5)*9,2.4+R()*3,z0-10);
   if(ev==='pads'&&R()<.6){const z=z0-R()*30,x=(R()-.5)*8,g=new THREE.Group();const b=shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.8,.35,28),mat('#1d1442',{roughness:.6})));b.position.y=.18;g.add(b);
@@ -343,6 +343,8 @@ const MODES=[{id:'career',name:'Carrière',desc:'Ligues et saisons de 5 lancers 
   {id:'target',name:'Cible',desc:'Vise le centre de la cible au sol. Plus tu es près, plus tu marques.',unit:'pts'},
   {id:'slalom',name:'Slalom d’anneaux',desc:'Un parcours de 16 anneaux : enchaîne-les sans en rater.',unit:'anneaux'},
   {id:'roof',name:'Toit de la ville',desc:'Lance depuis le toit d’une tour de 25 m et reste le plus longtemps en l’air.',unit:'s'},
+  {id:'endless',name:'Vol sans fin',desc:'Ton avion a un petit moteur. Chaque anneau remplit le carburant : enchaîne-les pour ne jamais retomber.',unit:'m'},
+  {id:'night',name:'Vol de nuit',desc:'Toujours la nuit, la ville illuminée et pièces ×1,5.'},
   {id:'daily',name:'Défi du jour',desc:'Même événement, même mission et même vent pour tout le monde aujourd’hui.'},
   {id:'train',name:'Entraînement',desc:'Lancers libres sans classement. Tu choisis le vent.'},
   {id:'online',name:'En ligne',desc:'Affronte de vrais joueurs.',soon:true}];
@@ -375,7 +377,7 @@ function pickMission(ev){if(gameMode==='target')return{def:{ok:r=>r.tgt>=60},txt
   const ms=MISSIONS.filter(m=>gameMode!=='roof'||m.id!=='low'),d=ms[Math.floor(R()*ms.length)],m=d.make(matLg());return Object.assign(m,{def:d})}
 function ready(){mode='ready';paused=false;if(gameMode==='daily'){seed=(today()+daily().tries*7919)%2147483646+1;R=srand}else R=Math.random;
   const ev=pickEvent();run={ev,m:null,gp:[],maxY:0,portals:0,bounces:0,jet:false,ghost:false,flyCoins:0,combo:0,comboT:0,maxCombo:0,rings:0,bubbles:0,balloons:0,dodges:0,low:0,lowT:0,time:0,tgt:0};run.m=pickMission(ev);GG=ev.id==='moon'?G*.7:G;
-  Snd.setHype(true);newWind();placeObjects(ev.id);run.nextZ=-150;run.nextGate=-48;run.cmul=1;if(gameMode==='career'||gameMode==='train'||gameMode==='daily')streamFill();else{run.nextZ=-1e9;run.nextGate=-1e9}{const tr=R();World.setTime(tr<.5?'day':tr<.75?'sunset':'night')}tower.visible=gameMode==='roof';showEvent();R=Math.random;fxT=fx0();$('pw').hidden=true;calmBubble.visible=false;drawBest();buildPlane();trailN=0;trailGeo.setDrawRange(0,0);nextMile=10;
+  Snd.setHype(true);newWind();placeObjects(ev.id);run.nextZ=-150;run.nextGate=-48;run.cmul=1;if(gameMode==='career'||gameMode==='train'||gameMode==='daily'||gameMode==='endless'||gameMode==='night')streamFill();else{run.nextZ=-1e9;run.nextGate=-1e9}{const tr=R();World.setTime(gameMode==='night'?'night':tr<.5?'day':tr<.75?'sunset':'night')}tower.visible=gameMode==='roof';showEvent();R=Math.random;fxT=fx0();$('pw').hidden=true;calmBubble.visible=false;drawBest();buildPlane();trailN=0;trailGeo.setDrawRange(0,0);nextMile=10;
   const mult=LEAGUES[matLg()].mult;P=Object.assign({},plane,{glide:plane.glide*mult,vt:plane.vt*Math.sqrt(mult)});{const mf=Coll.mutFx();if(mf){if(mf.glide)P.glide*=mf.glide;if(mf.turn)P.turn*=mf.turn;if(mf.eff)P.eff=Math.min(1,(P.eff==null?1:P.eff)*mf.eff)}}PW=Object.assign({},P,{glide:P.glide*1.8});steerS=0;
   S0z=gameMode==='roof'?TOWER_Z:0;S={x:0,y:gameMode==='roof'?TOWER_Y+LAUNCH_H:hill(0,0)+LAUNCH_H,z:S0z,v:0,gam:.12,psi:0,phi:0};$('hint').textContent='TIRE VERS LE BAS !';$('hint').style.display='';$('power').style.display='none';
   document.body.classList.add('ingame');snapCam=true;updHud(0);updMission();updCombo()}
@@ -384,14 +386,14 @@ let evtTimer=null;
 function showEvent(){const e=$('evt'),ev=run.ev;clearInterval(evtTimer);e.hidden=false;let k=0;const n=9+Math.floor(Math.random()*4);$('evtDesc').textContent='';$('evtMis').textContent='';
   evtTimer=setInterval(()=>{k++;const x=k<n?EVENTS[Math.floor(Math.random()*EVENTS.length)]:ev;$('evtName').textContent=x.name;e.style.setProperty('--ec',x.col);Snd.tick();
     if(k>=n){clearInterval(evtTimer);$('evtDesc').textContent=ev.desc;$('evtMis').textContent='Mission : '+run.m.txt;Snd.boost()}},70)}
-function launch(power,yaw){S.fuel=3.5;S.v=4+12*power;S.t=0;S.psi=yaw;S.gam=.12+power*.2;mode='fly';flightT=0;$('hint').style.display='none';clearInterval(evtTimer);$('evt').hidden=true;if(run.ev.id==='turbo'){fxT.flame=4;Snd.flame()}if(power>.9)pop('MAX POWER !','p')}
+function launch(power,yaw){S.fuel=3.5;S.efuel=gameMode==='endless'?4:0;S.v=4+12*power;S.t=0;S.psi=yaw;S.gam=.12+power*.2;mode='fly';flightT=0;$('hint').style.display='none';clearInterval(evtTimer);$('evt').hidden=true;if(run.ev.id==='turbo'){fxT.flame=4;Snd.flame()}if(power>.9)pop('MAX POWER !','p')}
 const distOf=()=>Math.hypot(S.x,S.z-S0z);
 function finishRun(d){const r=run;if(!r)return null;{const gh=store.get('ghost',null);if(r.gp&&r.gp.length>3&&(!gh||d>gh.d))store.set('ghost',{d:Math.round(d),p:r.gp})}const tg=extras.find(e=>e.kind==='target');if(tg){const dd=Math.hypot(S.x-tg.x,S.z-tg.z);r.tgtD=dd;r.tgt=dd<1.5?100:dd<3?60:dd<5?30:dd<9?10:0;
     if(r.tgt>=30){pop(r.tgt===100?'DANS LE MILLE !':'DANS LA CIBLE !','l');confetti(r.tgt===100?160:60)}}
-  r.time=flightT;const ok=r.m.def.ok(r,d);const rushOn=Coll.rush().on;let mult=(r.cmul||1)*(r.ev.id==='storm'?2:1)*(r.ev.id==='target'&&r.tgt>=30?2:1)*(rushOn?2:1);
+  r.time=flightT;const ok=r.m.def.ok(r,d);const rushOn=Coll.rush().on;let mult=(r.cmul||1)*(r.ev.id==='storm'?2:1)*(r.ev.id==='target'&&r.tgt>=30?2:1)*(rushOn?2:1)*(gameMode==='night'?1.5:1);
   const distC=Math.round(d/2),missC=ok?25:0,total=Math.round((r.flyCoins+distC)*mult)+missC;Meta.add(total);
   const q=[].concat(Meta.track('throws',1),Meta.track('rings',r.rings),Meta.track('coins',total),Meta.track('dist',d),Meta.track('combo',r.maxCombo),Meta.track('mission',ok?1:0),Meta.track('bubbles',r.bubbles),Meta.track('modes',1,gameMode),Meta.track('balloons',r.balloons));
-  let val=null,mrec=false;const md=MODES.find(m=>m.id===gameMode);if(md&&md.unit){val=gameMode==='target'?r.tgt:gameMode==='slalom'?r.rings:Math.round(flightT*10)/10;mrec=Meta.setRec(gameMode,val)}
+  let val=null,mrec=false;const md=MODES.find(m=>m.id===gameMode);if(md&&md.unit){val=gameMode==='target'?r.tgt:gameMode==='slalom'?r.rings:gameMode==='endless'?Math.round(d):Math.round(flightT*10)/10;mrec=Meta.setRec(gameMode,val)}
   const badges=gameMode==='train'?[]:Coll.check({d,combo:r.maxCombo,night:World.time==='night',ghost:r.ghost,portals:r.portals});Coll.adTick();
   return{ok,mult,distC,missC,total,q,val,mrec,badges,rushOn}}
 function land(){mode='landed';Snd.land();buzz(35);landT=0;shake=.35;steerOff();$('pw').hidden=true;calmBubble.visible=false;fxT=fx0();$('combo').hidden=true;
@@ -556,7 +558,7 @@ let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
   const gust=1+gustAmp*(.25*Math.sin(t*.7)+.15*Math.sin(t*1.9+1)),wk=fxT.calm>0?0:1;wind={x:baseWind.x*gust*wk,z:baseWind.z*gust*wk};
   if(S&&!paused){
-    if(mode==='fly'){const eng=P.opts&&P.opts.engine;if(eng)S.fuel=Math.max(0,(S.fuel==null?3.5:S.fuel)-dt);S.thrust=(fxT.flame>0?3:0)+(fxT.rocket>0?9:0)+(eng&&S.fuel>0?1.6:0);S.pitch=pitchIn;S.dragMul=fxT.calm>0?.65:1;if(eng&&S.fuel>0&&Math.random()<.6)emit('#22d3ee',.2,true);
+    if(mode==='fly'){const eng=P.opts&&P.opts.engine;if(eng)S.fuel=Math.max(0,(S.fuel==null?3.5:S.fuel)-dt);if(gameMode==='endless')S.efuel=Math.max(0,S.efuel-dt);S.thrust=(fxT.flame>0?3:0)+(fxT.rocket>0?9:0)+(eng&&S.fuel>0?1.6:0)+(S.efuel>0?2.4:0);if(S.efuel>0&&Math.random()<.5)emit('#7dff4d',.2,true);S.pitch=pitchIn;S.dragMul=fxT.calm>0?.65:1;if(eng&&S.fuel>0&&Math.random()<.6)emit('#22d3ee',.2,true);
       // pilotage assisté : virage lissé, et l'avion revient tout seul à son meilleur angle de plané quand on ne tire pas
       steerS+=(steer-steerS)*Math.min(1,dt*6);if(Math.abs(pitchIn)<.1&&S.v>3)S.gam+=(-.07-S.gam)*Math.min(1,dt*1.1);
       const dS=fxT.slow>0?dt*.45:dt,PP=fxT.wings>0?PW:P;for(let i=0;i<4;i++)physStep(S,PP,wind,dS/4,steerS);flightT+=dS;
@@ -568,8 +570,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
       if(fxT.flame>0){emit(Math.random()<.5?'#ff7a1a':'#ffd400',.4,true);emit('#ff3d00',.3,true)}
       if(fxT.rocket>0){emit('#ffd400',.55,true);emit('#bbbbbb',.7,false);if(Math.random()<.3)shake=Math.max(shake,.06)}
       calmBubble.visible=fxT.calm>0||fxT.shield>0;calmBubble.material.color.copy(C(fxT.shield>0?'#ffd400':'#22d3ee'));calmBubble.position.set(S.x,S.y,S.z);
-      if(act){$('pw').hidden=false;$('pwn').textContent=PU[act].name;$('pw').style.setProperty('--pwc',PU[act].col);$('pwb').style.width=Math.max(0,fxT[act]/PU[act].dur*100)+'%'}else $('pw').hidden=true;
-      for(const r of rings)if(!r.hit&&Math.abs(S.z-r.z)<.5&&Math.hypot(S.x-r.x,S.y-r.y)<r.r+.1){r.hit=true;S.v+=r.big?3:1.5;S.gam=Math.max(S.gam,.05);r.tor.material=ringDone;run.rings++;score(r.big?60:10,r.big?'ANNEAU D’OR !':'BOOST !',r.big?'y':'c');Snd.boost();buzz(15);shake=.12;if(r.big)confetti(60)}
+      if(!act&&gameMode==='endless'){$('pw').hidden=false;$('pwn').textContent='CARBURANT';$('pw').style.setProperty('--pwc','#7dff4d');$('pwb').style.width=Math.min(100,S.efuel/6*100)+'%'}else if(act){$('pw').hidden=false;$('pwn').textContent=PU[act].name;$('pw').style.setProperty('--pwc',PU[act].col);$('pwb').style.width=Math.max(0,fxT[act]/PU[act].dur*100)+'%'}else $('pw').hidden=true;
+      for(const r of rings)if(!r.hit&&Math.abs(S.z-r.z)<.5&&Math.hypot(S.x-r.x,S.y-r.y)<r.r+.1){r.hit=true;S.v+=r.big?3:1.5;if(gameMode==='endless'){S.efuel=Math.min(6,S.efuel+(r.big?3:1.6));pop('+ CARBURANT','l','30%')}S.gam=Math.max(S.gam,.05);r.tor.material=ringDone;run.rings++;score(r.big?60:10,r.big?'ANNEAU D’OR !':'BOOST !',r.big?'y':'c');Snd.boost();buzz(15);shake=.12;if(r.big)confetti(60)}
       for(const th of thermals)if(!th.hit&&Math.hypot(S.x-th.x,S.z-th.z)<th.r){th.hit=true;score(5,'ÇA MONTE !','y');Snd.thermal()}
       if((flightT*4|0)!==(run.sf|0)){run.sf=flightT*4;if(run.nextZ>-1e8)streamFill()}
       for(const e of extras){if(e.hit)continue;if(e.kind==='gate'){if(S.z<e.z){e.hit=true;if(Math.abs(S.x-e.x)<7){const G=S.x<e.x?e.A:e.B;G.f();score(15,G.t.replace('\n',' '),'l');Snd.boost();buzz(25);confetti(25);e.mesh.children.forEach(c=>{if(c.material&&c.material.opacity!==undefined)c.material.opacity*=.4})}}continue}

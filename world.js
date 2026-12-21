@@ -160,7 +160,7 @@ function setTime(id){const A=ATM[id]||ATM.day;curTime=id in ATM?id:'day';
   sun.color.copy(C(A.light));sun.intensity=A.li;hemi.color.copy(C(A.hs));hemi.groundColor.copy(C(A.hg));hemi.intensity=A.hi;scene.fog.color.copy(C(A.fog));
   renderer.toneMappingExposure=A.exp;scene.environment=envs[curTime]||(envs[curTime]=makeEnv(renderer,curTime));
   for(const m of emissiveMats)m.emissiveIntensity=A.win*(m===shopMat?.9:1.1);lampMat.emissiveIntensity=A.lamp*1.6;
-  lampGlowMat.opacity=Math.min(.85,A.lamp*.55);for(const g of glowSprites)g.visible=A.lamp>0}
+  lampGlowMat.opacity=Math.min(.9,A.lamp*.6);lampPoolMat.opacity=Math.min(.55,A.lamp*.35);lampConeMat.opacity=Math.min(.07,A.lamp*.045);for(const g of glowSprites)g.visible=A.lamp>0}
 // ---------- Arbres réalistes (tronc, branches, feuillage en cartes de feuilles) ----------
 function leafTex(){const[c,g]=cnv(256);g.clearRect(0,0,256,256);
   for(let i=0;i<260;i++){const x=24+rnd()*208,y=24+rnd()*208;if(Math.hypot(x-128,y-128)>112)continue;const a=rnd()*6.3,l=10+rnd()*9;
@@ -266,7 +266,12 @@ function bucketsAdd(B,mt,geo,m,grp){const key=mt.uuid;const b=B[key]||(B[key]={m
   for(let i=s;i<e;i++){const k=ix?ix[i]:i;v.fromBufferAttribute(P,k).applyMatrix4(m);b.p.push(v.x,v.y,v.z);v.fromBufferAttribute(N,k).applyMatrix3(nm).normalize();b.n.push(v.x,v.y,v.z);b.u.push(U.getX(k),U.getY(k))}}
 function bucketsMesh(B,parent){for(const k in B){const b=B[k],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.computeBoundingSphere();parent.add(shadowed(new THREE.Mesh(g,b.mt)))}}
 const lampMat=new THREE.MeshStandardMaterial({color:C('#fff6d8'),emissive:C('#ffd28a'),emissiveIntensity:0,roughness:.4});
-const lampGlowMat=new THREE.SpriteMaterial({color:C('#ffc070'),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:true});
+const lampGlowTex=(()=>{const[c,g]=cnv(128);const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.18,'rgba(255,240,210,.85)');gr.addColorStop(.45,'rgba(255,200,120,.25)');gr.addColorStop(1,'rgba(255,180,90,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);return t})();
+const lampGlowMat=new THREE.SpriteMaterial({map:lampGlowTex,color:C('#ffc070'),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:true});
+const lampPoolMat=new THREE.MeshBasicMaterial({map:lampGlowTex,color:C('#ffb860'),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:true});
+const lampConeMat=new THREE.MeshBasicMaterial({color:C('#ffd9a0'),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:true});
+const poolGeo=new THREE.PlaneGeometry(7,7);poolGeo.rotateX(-Math.PI/2);
+const coneGeo=new THREE.ConeGeometry(1.6,4.2,20,1,true);coneGeo.translate(0,-2.1,0);
 const glowSprites=[];
 // remplit une bande avec sa propre ville (2 variantes qui alternent) ; renvoie les boîtes de collision locales
 function cityInto(group,seed){sd=seed;const B={},hits=[],ledgeBits=[],roofBits=[];
@@ -290,7 +295,9 @@ function cityInto(group,seed){sd=seed;const B={},hits=[],ledgeBits=[],roofBits=[
     bits.push({geo:new THREE.CylinderGeometry(.06,.09,4.6,8),m:M4(x,2.3,z),c:'#2f3338'},{geo:new THREE.CylinderGeometry(.035,.035,1.1,6),m:M4(x+s*.5,4.55,z,0,0,Math.PI/2),c:'#2f3338'},
       {geo:new THREE.BoxGeometry(.5,.14,.28),m:M4(x+s*1.0,4.5,z),c:'#2f3338'});
     const hg=new THREE.BoxGeometry(.42,.04,.22);bucketsAdd(LB,lampMat,hg,M4(x+s*1.0,4.42,z));
-    const gl=new THREE.Sprite(lampGlowMat);gl.position.set(x+s*1.0,4.3,z);gl.scale.set(3.2,3.2,1);gl.visible=false;group.add(gl);glowSprites.push(gl);
+    const gl=new THREE.Sprite(lampGlowMat);gl.position.set(x+s*1.0,4.38,z);gl.scale.set(1.6,1.6,1);gl.visible=false;group.add(gl);glowSprites.push(gl);
+    const pl=new THREE.Mesh(poolGeo,lampPoolMat);pl.position.set(x+s*1.0,.19,z);pl.visible=false;group.add(pl);glowSprites.push(pl);
+    const cn=new THREE.Mesh(coneGeo,lampConeMat);cn.position.set(x+s*1.0,4.4,z);cn.visible=false;group.add(cn);glowSprites.push(cn);
     if(Math.round(z/18)%2===0){const bx=s*(ROAD_X-ROAD_W/2-WALK_W+.55),bz=z-9;bits.push({geo:new THREE.BoxGeometry(.5,.07,1.7),m:M4(bx,.62,bz),c:'#8a5a35'},{geo:new THREE.BoxGeometry(.07,.5,1.7),m:M4(bx-s*.24,.9,bz),c:'#8a5a35'});for(const e of[-.7,.7])bits.push({geo:new THREE.BoxGeometry(.5,.6,.06),m:M4(bx,.3,bz+e),c:'#2f3338'})}
     else bits.push({geo:new THREE.CylinderGeometry(.22,.2,.8,10),m:M4(s*(ROAD_X-ROAD_W/2-WALK_W+.5),.56,z-9),c:'#3d5a3a'})}
   group.add(shadowed(new THREE.Mesh(merge(bits),vcMat({roughness:.55,metalness:.35}))));bucketsMesh(LB,group);
@@ -301,7 +308,7 @@ function cloneStrip(src){const g=new THREE.Group();for(const c of src.children){
 // 2 variantes de ville x 2 copies : la bande k utilise la variante k%2
 const VAR=[[],[]],HITS=[];const grassMeshes=[],flowerMeshes=[];
 for(let v=0;v<2;v++){const proto=cloneStrip(strip);HITS[v]=cityInto(proto,777+v*4242);VAR[v].push(proto);
-  const copy=new THREE.Group();proto.children.forEach(c=>{let n;if(c.isInstancedMesh){n=new THREE.InstancedMesh(c.geometry,c.material,c.count);n.instanceMatrix=c.instanceMatrix;n.instanceColor=c.instanceColor;n.castShadow=c.castShadow;n.receiveShadow=c.receiveShadow;n.customDepthMaterial=c.customDepthMaterial}else{n=c.clone();if(c.isSprite)glowSprites.push(n)}copy.add(n)});VAR[v].push(copy)}
+  const copy=new THREE.Group();proto.children.forEach(c=>{let n;if(c.isInstancedMesh){n=new THREE.InstancedMesh(c.geometry,c.material,c.count);n.instanceMatrix=c.instanceMatrix;n.instanceColor=c.instanceColor;n.castShadow=c.castShadow;n.receiveShadow=c.receiveShadow;n.customDepthMaterial=c.customDepthMaterial}else{n=c.clone();if(c.isSprite||c.material===lampPoolMat||c.material===lampConeMat)glowSprites.push(n)}copy.add(n)});VAR[v].push(copy)}
 for(const v of VAR)for(const g of v){g.visible=false;scene.add(g);g.userData.small=[];g.traverse(o=>{if(o.isInstancedMesh){o.frustumCulled=false;if(o.geometry===grass.geometry){grassMeshes.push(o);g.userData.small.push(o)}if(o.geometry===flowers.geometry){flowerMeshes.push(o);g.userData.small.push(o)}}})}
 let stripBase=-1;
 function updateStrips(camZ){const base=Math.max(0,Math.floor(-(camZ+60)/SEG));if(base===stripBase)return;stripBase=base;
