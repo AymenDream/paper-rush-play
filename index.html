@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Zak, prototype de lancer</title>
+<meta name="claude:search" content="Prototype jouable en 3D d'un jeu mobile arcade d'avion en papier. Menu principal avec modes Carrière en ligues, Entraînement et Défi du jour, et paramètres. Dans l'atelier on plie une feuille symétrique, seul ou en suivant des plans, on règle quille et améliorations et on choisit couleurs et motifs avec un aperçu 3D. On tire pour lancer, on pilote au joystick à travers une ville, des anneaux et des bonus pour battre son record.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1d1442;--y:#ffd400;--pink:#ff3d7f;--cyan:#22d3ee;--lime:#7dff4d;--paper:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#3aa0ff;color:var(--ink);font:800 16px/1.35 Nunito,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+.big,h1,h2,button{font-family:"Lilita One",Nunito,system-ui,sans-serif;font-weight:400;letter-spacing:.5px}
+.out{color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink)}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#dist{font-size:58px;line-height:1}
+#dist small{font-size:28px}
+.pill{display:inline-block;background:var(--ink);color:#fff;border-radius:999px;padding:3px 12px;font-size:14px;margin-top:6px}
+.pill b{color:var(--y)}
+#wind{display:flex;flex-direction:column;align-items:center;background:#fff;border:4px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink);padding:6px 10px;transform:rotate(3deg)}
+#arrow{width:40px;height:40px;transition:transform .3s}
+#wtxt{font-size:15px}
+#league{position:absolute;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));background:#fff;border:4px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);padding:6px 12px;font-size:14px;text-align:center}
+#pw{position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 140px);background:#fff;border:4px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:4px 10px;min-width:130px;font:20px "Lilita One"}
+#pw .bar{height:10px;border:3px solid var(--ink);border-radius:6px;overflow:hidden;margin-top:2px}#pw .bar i{display:block;height:100%;background:var(--pwc,#ff7a1a)}
+#table{margin:8px auto 4px;max-width:330px;text-align:left;font-size:14px;max-height:24vh;overflow:auto;border:3px solid var(--ink);border-radius:14px}
+#table div{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:6px;padding:2px 10px}#table div:nth-child(odd){background:#f1edff}
+#table .me{background:var(--y)!important;font-weight:900}#table .up{border-left:6px solid var(--lime)}#table .dn{border-left:6px solid var(--pink)}
+#season{font:28px "Lilita One";margin:4px 0}#season.up{color:#1a9c3a}#season.dn{color:var(--pink)}
+.badge{display:inline-block;border:3px solid var(--ink);border-radius:999px;padding:2px 12px;font:18px "Lilita One";box-shadow:0 3px 0 var(--ink)}
+#league .bar{height:14px;border-radius:7px;background:#e7e2ff;border:3px solid var(--ink);margin-top:4px;overflow:hidden}
+#league .bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(-45deg,var(--pink) 0 10px,#ff6aa0 10px 20px);transition:width .2s}
+#hint{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:30px;padding:0 20px;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+#power{position:absolute;right:14px;top:28%;width:26px;height:42%;border-radius:13px;background:#fff;border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink);overflow:hidden;display:none}
+#power i{position:absolute;bottom:0;left:0;right:0;height:0;background:linear-gradient(var(--pink),var(--y),var(--lime))}
+#aim{position:absolute;inset:0;width:100%;height:100%}
+#pops{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;left:50%;top:30%;font:44px "Lilita One";white-space:nowrap;animation:pop 1s ease-out forwards}
+.pop.y{color:var(--y)}.pop.p{color:var(--pink)}.pop.c{color:var(--cyan)}.pop.l{color:var(--lime)}
+@keyframes pop{0%{transform:translate(-50%,0) scale(.2) rotate(-12deg);opacity:0}20%{transform:translate(-50%,0) scale(1.25) rotate(4deg);opacity:1}35%{transform:translate(-50%,0) scale(1) rotate(-3deg)}100%{transform:translate(-50%,-80px) scale(1) rotate(-3deg);opacity:0}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 30%,#8b5cff,#4b1fd1 60%,#2a0f8a)}
+.panel{padding-top:66px}
+.panel.see{background:rgba(29,20,66,.45)}
+.panel[hidden]{display:none}
+.box{background:#fff;border:5px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);padding:20px;max-width:430px;width:100%;text-align:center;animation:in .35s cubic-bezier(.3,1.6,.6,1)}
+@keyframes in{from{transform:scale(.6) rotate(-4deg);opacity:0}}
+h1{font-size:72px;line-height:.95;margin:0;transform:rotate(-4deg)}
+h1 span{color:var(--y)}
+h2{font-size:64px;line-height:1;margin:2px 0}
+p{margin:6px 0}
+.tag{display:inline-block;background:var(--pink);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:2px 14px;transform:rotate(2deg);margin-top:8px}
+.go{border:4px solid var(--ink);background:var(--lime);color:var(--ink);font-size:26px;border-radius:20px;padding:10px 26px;cursor:pointer;min-height:52px;margin:6px 4px;box-shadow:0 6px 0 var(--ink);transition:transform .08s}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.go.alt{background:var(--cyan);font-size:20px}
+.go.pk{background:var(--pink);color:#fff}
+button:focus-visible{outline:4px solid var(--y);outline-offset:3px}
+.how{font-size:14px;text-align:left;background:#f1edff;border-radius:14px;padding:8px 12px}
+.how ul{margin:0;padding-left:18px}.how li{margin:3px 0}
+#stamp{display:inline-block;background:var(--y);border:4px solid var(--ink);border-radius:12px;padding:4px 14px;font:26px "Lilita One";transform:rotate(-6deg);animation:stamp .5s cubic-bezier(.3,1.8,.6,1)}
+@keyframes stamp{from{transform:scale(3) rotate(-20deg);opacity:0}}
+.stars{font-size:44px;letter-spacing:4px;color:#ddd;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+.stars i{font-style:normal}.stars i.on{color:var(--y)}
+.stat{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+/* pliage */
+#fold{flex-direction:column;gap:10px}
+#fold .title{font-size:34px;text-align:center}
+#sheet{width:min(86vw,360px);height:min(48vh,440px);touch-action:none;filter:drop-shadow(0 8px 0 rgba(29,20,66,.6))}
+.row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}.go.sm{font-size:16px;padding:8px 14px;min-height:44px}
+.sname{font-size:26px;text-align:center}.srow{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;align-items:center;font-size:14px;margin:3px 0}
+.sbar{height:14px;border:3px solid var(--ink);border-radius:7px;background:#f1edff;overflow:hidden}.sbar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--lime))}
+.sub2{font-size:14px;margin:10px 0 0}
+.tn{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:4px 10px;font-size:14px}
+.tn small{display:block;font-size:12px;font-weight:800;opacity:.7}.tn.lock{opacity:.6;background:#e9e4ff}.tn i{font-style:normal;text-align:right}
+.tn input{width:100%;accent-color:#ff3d7f;height:28px}
+#fq{font-size:15px;color:#fff;text-align:center;max-width:360px;min-height:2.6em}
+#fold{gap:8px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+
+#pauseBtn{position:fixed;z-index:40;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:48px;height:48px;border-radius:50%;border:4px solid var(--ink);background:#fff;box-shadow:0 4px 0 var(--ink);cursor:pointer;padding:0;display:none;align-items:center;justify-content:center}
+body.ingame #pauseBtn{display:flex}body:not(.ingame) #hud{display:none}
+#pauseBtn svg{width:22px;height:22px}
+.panel.see{background:linear-gradient(rgba(29,20,66,.15),rgba(29,20,66,.55))}
+#home{align-items:flex-end;padding-bottom:max(28px,env(safe-area-inset-bottom))}
+#home .box{background:rgba(255,255,255,.92);backdrop-filter:blur(6px)}
+.menu{display:grid;gap:10px;margin-top:14px}.menu .go{margin:0;width:100%}
+.mode{display:block;width:100%;text-align:left;border:4px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 5px 0 var(--ink);padding:10px 14px;margin:0 0 10px;font:inherit;color:inherit;cursor:pointer}
+.mode b{font:24px "Lilita One"}.mode span{display:block;font-size:14px}.mode small{display:block;font-size:13px;color:#6b5fb0;margin-top:2px}
+.mode.on{background:#fff6c2}.mode:disabled{opacity:.6;cursor:default}.mode em{font-style:normal;font-size:14px;background:var(--pink);color:#fff;border-radius:999px;padding:1px 8px;vertical-align:middle}
+.windpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.chip{border:3px solid var(--ink);border-radius:999px;background:#fff;padding:6px 12px;font:15px "Lilita One";color:var(--ink);cursor:pointer;min-height:40px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+.chip.on{background:var(--y)}.chip:disabled{opacity:.55;cursor:default}.chip small{font:800 11px Nunito;opacity:.8;margin-left:2px}
+.set{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;text-align:left;padding:10px 0;border-bottom:2px dashed #e1dbff}
+.set input[type=range]{width:100%;accent-color:#ff3d7f;height:30px}
+.seg{display:flex;border:3px solid var(--ink);border-radius:12px;overflow:hidden}.seg button{flex:1;border:0;background:#fff;font:12px "Lilita One";padding:6px 4px;white-space:nowrap;cursor:pointer;color:var(--ink);min-height:40px}.seg button[aria-pressed=true]{background:var(--y)}
+.tog{appearance:none;-webkit-appearance:none;width:56px;height:32px;border-radius:16px;border:3px solid var(--ink);background:#e1dbff;position:relative;cursor:pointer;justify-self:end}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--ink);transition:left .15s}
+.tog:checked{background:var(--lime)}.tog:checked::after{left:26px}
+.scrollbox{max-height:62vh;overflow-y:auto;overflow-x:hidden}
+/* atelier */
+#fold{flex-direction:column;justify-content:flex-start;gap:6px;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));overflow-y:auto;overflow-x:hidden}
+.fhead{display:flex;justify-content:space-between;align-items:center;width:min(94vw,440px)}
+.fhead .title{font-size:30px}
+#tabs{display:flex;gap:6px;width:min(94vw,440px)}
+#tabs button{flex:1;border:4px solid var(--ink);border-radius:14px;background:#fff;font:18px "Lilita One";color:var(--ink);padding:6px;cursor:pointer;box-shadow:0 4px 0 var(--ink);min-height:44px}
+#tabs button[aria-selected=true]{background:var(--y);transform:translateY(2px);box-shadow:0 2px 0 var(--ink)}
+#sheetWrap{position:relative;width:min(94vw,440px);display:flex;justify-content:center}
+#sheet{width:min(70vw,300px);height:min(40vh,360px);touch-action:none;filter:drop-shadow(0 6px 10px rgba(29,20,66,.45))}
+#prev{position:absolute;right:0;top:0;width:min(30vw,130px);height:min(30vw,130px);background:radial-gradient(circle,#fff 0,#e9e3ff 70%);border:4px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink)}
+#planInfo{font-size:14px;color:#fff;text-align:center;max-width:440px;min-height:2.6em}
+#statStrip{background:#fff;border:4px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:6px 12px;width:min(94vw,440px)}
+.sname{font-size:20px;text-align:center;line-height:1.1}.sgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+.srow{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:6px;align-items:center;font-size:12px;margin:2px 0}
+.sbar{height:11px;border:2px solid var(--ink);border-radius:6px;background:#f1edff;overflow:hidden}.sbar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--lime))}
+.fpanel{width:min(94vw,440px)}
+#plans{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px}
+#tune{display:grid;gap:4px;max-height:30vh;overflow:auto}
+.tn{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:4px 10px;font-size:14px}
+.tn small{display:block;font-size:12px;font-weight:800;opacity:.7}.tn.lock{opacity:.65;background:#e9e4ff}.tn i{font-style:normal;text-align:right}
+.tn input{width:100%;accent-color:#ff3d7f;height:28px}
+#colors{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.sw{width:44px;height:44px;border-radius:50%;border:4px solid var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.sw.on{box-shadow:0 0 0 4px var(--y)}.sw:disabled{opacity:.55;cursor:default}
+#patterns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pt{border:3px solid var(--ink);border-radius:12px;background:#fff;padding:4px;font:13px "Lilita One";color:var(--ink);cursor:pointer}
+.pt span{display:flex;align-items:center;justify-content:center;height:46px;border-radius:8px;background:#e9e4ff center/cover;margin-bottom:2px}.pt small{display:block;font:800 10px Nunito}.pt.on{background:var(--y)}.pt:disabled{opacity:.6;cursor:default}
+.ffoot{display:flex;gap:8px;width:min(94vw,440px);margin-top:4px}.ffoot .go{flex:1;margin:0}
+.pulse{animation:pulse 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pulse{50%{transform:scale(1.12)}}
+.flow{animation:flow 1.6s linear infinite}@keyframes flow{to{stroke-dashoffset:-13}}
+.matpill{font-size:13px;gap:6px}.matpill i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);background:#fff center/cover;display:inline-block}
+.shophead{display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px;font:20px "Lilita One";color:#fff}.shophead .pill{display:inline-flex;align-items:center;gap:4px;margin:0;font:16px "Lilita One"}
+.sw.buy{position:relative;opacity:.9}.sw i{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);font:11px "Lilita One";font-style:normal;background:var(--y);border:2px solid var(--ink);border-radius:999px;padding:0 5px;color:var(--ink)}.sw{position:relative}
+#combo{position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 186px);font-size:34px;color:var(--y);animation:in .25s}
+#mpill{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px);background:var(--ink);color:#fff;border-radius:999px;padding:4px 14px;font-size:14px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#mpill.ok{background:#1f9d4a}
+#evt{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 96px);transform:translateX(-50%);width:min(88vw,360px);background:#fff;border:4px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);padding:8px 14px;text-align:center;animation:in .35s cubic-bezier(.3,1.6,.6,1)}
+#evt small{display:block;font:13px "Lilita One";letter-spacing:1px;color:#6b5fb0}#evt b{display:block;font:30px "Lilita One";color:var(--ec,#ff3d7f);-webkit-text-stroke:1.5px var(--ink)}#evt span{display:block;font-size:14px}#evt em{display:block;font-style:normal;font-size:14px;margin-top:4px;background:#fff6c2;border-radius:10px;padding:3px 6px}
+#rinfo{display:grid;gap:4px;margin:6px 0}.rrow{display:flex;justify-content:space-between;gap:8px;background:#f4f1ff;border:3px solid var(--ink);border-radius:12px;padding:3px 10px;font-size:14px;text-align:left}.rrow b{font:18px "Lilita One";white-space:nowrap}.rrow.ok{background:#d9ffcf}.rrow.ko{background:#ffe1e8}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.go.yl{background:var(--y)}
+#home .box{max-height:calc(100vh - 90px);overflow:auto}
+#dailyBox,#questBox{margin-top:8px;text-align:left}
+.dl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.6fr);gap:4px;margin-top:4px}.dl div{border:3px solid var(--ink);border-radius:10px;background:#fff;font:12px "Lilita One";text-align:center;padding:3px 0}.dl div.done{background:#d9ffcf}.dl div.now{background:var(--y);box-shadow:0 0 0 3px #fff6c2,0 0 12px 2px rgba(255,190,0,.55)}.dl div.big{background:linear-gradient(135deg,#ff9ad9,#ffe07a,#9dffc0,#8fd8ff)}
+.dhead{display:flex;justify-content:space-between;align-items:center;font:17px "Lilita One"}.dhead button{font-size:15px;padding:4px 12px;min-height:34px}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;font-size:13px;margin-top:4px}.q .bar{grid-column:1/-1;height:9px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:#eee}.q .bar i{display:block;height:100%;background:var(--lime)}.q.done{opacity:.6}.q b{font:14px "Lilita One"}
+.lsub{font-size:14px;margin:4px 0 8px}
+.lg{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;text-align:left;border:4px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--ink);padding:8px;margin-bottom:10px}
+.lg .sw2{width:64px;height:64px;border-radius:12px;border:3px solid var(--ink);background:#ddd center/cover}.lg.lock .sw2{filter:brightness(.15)}.lg.lock{background:#ece8ff}.lg.cur{background:#fff6c2}
+.lg b{font:20px "Lilita One"}.lg small{display:block;font-size:12px;line-height:1.3}.lg em{font-style:normal;font-size:12px;background:var(--ink);color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:middle}
+.ubig{font:60px "Lilita One";color:var(--y)}
+#uList{display:grid;gap:8px;margin:8px 0;text-align:left}.un{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;border:3px solid var(--ink);border-radius:14px;padding:6px}.un i{width:56px;height:56px;border-radius:10px;border:3px solid var(--ink);background:#eee center/cover;display:flex;align-items:center;justify-content:center;font:26px "Lilita One";font-style:normal}.un small{display:block;font-size:12px;color:#6b5fb0}.un b{font:18px "Lilita One"}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud">
+  <svg id="aim"></svg>
+  <div class="top">
+    <div><div id="dist" class="big out">0,0<small>m</small></div><div class="pill">Record <b id="best">—</b></div><br><div class="pill" id="alt">Altitude 0 m</div></div>
+    <div id="wind"><svg id="arrow" viewBox="0 0 40 40"><path d="M20 3 L33 20 H25 V36 H15 V20 H7 Z" fill="#22d3ee" stroke="#1d1442" stroke-width="3.5" stroke-linejoin="round"/></svg><b id="wtxt">0 km/h</b></div>
+  </div>
+  <div id="power"><i></i></div>
+  <div id="hint" class="big out"></div>
+  <div id="league"><b id="lname">LIGUE PAPIER</b> · <span id="linfo"></span><div class="bar"><i id="lbar"></i></div></div>
+  <div id="combo" class="big out" hidden></div><div id="mpill" hidden></div>
+  <div id="evt" hidden><small>ÉVÉNEMENT SURPRISE</small><b id="evtName"></b><span id="evtDesc"></span><em id="evtMis"></em></div>
+  <div id="pw" hidden><b id="pwn"></b><div class="bar"><i id="pwb"></i></div></div>
+</div>
+<canvas id="fx"></canvas>
+<button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="2" fill="#1d1442"/><rect x="14" y="4" width="5" height="16" rx="2" fill="#1d1442"/></svg></button>
+<div id="pops"></div>
+
+<div class="panel see" id="home" hidden>
+  <div class="box">
+    <h1 class="out">PAPER<br><span>RUSH</span></h1>
+    <p id="homeInfo" style="margin-top:10px"></p>
+    <div id="dailyBox"></div>
+    <div id="questBox"></div>
+    <div class="menu">
+      <button class="go" id="bPlay">JOUER</button>
+      <div class="mrow"><button class="go alt" id="bHangar">MON AVION</button><button class="go alt yl" id="bLeagues">LIGUES</button></div>
+      <button class="go alt pk" id="bSettings">PARAMÈTRES</button>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="modes" hidden>
+  <div class="box">
+    <h2 class="out" style="font-size:44px">MODES DE JEU</h2>
+    <div class="scrollbox" id="modeList"></div>
+    <p><button class="go" id="modeGo">C’EST PARTI</button><button class="go alt" id="modesBack">Retour</button></p>
+  </div>
+</div>
+
+<div class="panel" id="leagues" hidden>
+  <div class="box">
+    <h2 class="out" style="font-size:40px">LES LIGUES</h2>
+    <p class="lsub">Chaque ligue apporte un nouveau matériau, une nouvelle technique de pliage et un nouveau plan.</p>
+    <div class="scrollbox" id="leagueList"></div>
+    <p><button class="go" id="leaguesBack">OK</button></p>
+  </div>
+</div>
+
+<div class="panel see" id="unlock" hidden>
+  <div class="box">
+    <div class="ubig out">MONTÉE !</div>
+    <h2 class="out" id="uName" style="font-size:38px"></h2>
+    <div id="uList"></div>
+    <p><button class="go" id="uTry">ESSAYER DANS L’ATELIER</button><button class="go alt" id="uLater">Plus tard</button></p>
+  </div>
+</div>
+
+<div class="panel" id="settings" hidden>
+  <div class="box">
+    <h2 class="out" style="font-size:44px">PARAMÈTRES</h2>
+    <div class="scrollbox" id="setList"></div>
+    <p><button class="go" id="setBack">OK</button></p>
+  </div>
+</div>
+
+<div class="panel see" id="pause" hidden>
+  <div class="box">
+    <h2 class="out" style="font-size:48px">PAUSE</h2>
+    <div class="menu"><button class="go" id="bResume">REPRENDRE</button><button class="go alt" id="bPauseSet">Paramètres</button><button class="go alt pk" id="bQuit">Menu principal</button></div>
+  </div>
+</div>
+
+<div class="panel" id="fold" hidden>
+  <div class="fhead"><div class="title big out">ATELIER</div><button class="chip matpill" id="matPill"></button><button class="chip" id="fMenu">Menu</button></div>
+  <div id="tabs" role="tablist"><button data-tab="fold" role="tab">Plier</button><button data-tab="tune" role="tab">Techniques</button><button data-tab="style" role="tab">Style</button></div>
+  <div id="sheetWrap"><svg id="sheet" viewBox="-30 -30 260 340"></svg><canvas id="prev"></canvas></div>
+  <div id="planInfo"></div>
+  <div id="statStrip"></div>
+  <div class="fpanel" id="p_fold"><div id="plans"></div><div class="row"><button class="go alt sm" id="undo">↩ Annuler</button><button class="go alt pk sm" id="reset">Recommencer</button><span class="pill" id="fcount">Plis 0 / 5</span></div></div>
+  <div class="fpanel" id="p_tune" hidden><div id="tune"></div></div>
+  <div class="fpanel" id="p_style" hidden><div class="shophead"><b>Boutique</b><span class="pill" id="shopCoins"></span></div><div id="colors"></div><div id="patterns"></div></div>
+  <div class="ffoot"><button class="go" id="fly">VOLER !</button></div>
+</div>
+
+<div class="panel see" id="result" hidden>
+  <div class="box">
+    <div id="stamp" hidden>NOUVEAU RECORD !</div>
+    <h2 class="out" id="rdist">0 m</h2>
+    <div id="season" hidden></div>
+    <div class="stars" id="stars"></div>
+    <div id="rinfo"></div>
+    <div id="table"></div>
+    <div class="stat"><span class="pill" id="rplane"></span><span class="pill" id="rfold"></span><span class="pill" id="rbest"></span></div>
+    <p><button class="go" id="again">RELANCER</button></p>
+    <p><button class="go alt" id="refold">Modifier l’avion</button><button class="go alt pk" id="toMenu">Menu</button></p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="settings.js"></script>
+<script src="fold.js"></script>
+<script src="sound.js"></script>
+<script src="league.js"></script>
+<script src="meta.js"></script>
+<script src="world.js"></script>
+<script src="plane3d.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
