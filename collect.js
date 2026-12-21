@@ -46,7 +46,7 @@ const Coll=(()=>{
   function bots(id,prog){let s=id*7919+17;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};
     return NAMES.map((n,i)=>{const base=60+Math.pow(r(),1.6)*520,ph=r();const k=Math.min(1,.3+.7*Math.min(1,prog*(1.1+ph*.6)));return{name:n,best:Math.round(base*k),title:r()<.25?BADGES[Math.floor(r()*BADGES.length)].name:null}})}
   function week(){const id=weekId();if(!st.week||st.week.id!==id){if(st.week&&st.week.best>0){const rows=table(st.week.id,1,st.week.best);const rank=rows.findIndex(r=>r.me)+1;st.lastWeekReward={rank,best:st.week.best,claimed:false}}st.week={id,best:0};save()}return st.week}
-  function table(id=week().id,prog=weekProg(),mine=week().best){const rows=bots(id,prog);rows.push({name:'Toi',best:Math.round(mine),me:true,title:title()});rows.sort((a,b)=>b.best-a.best);return rows}
+  function table(id=week().id,prog=weekProg(),mine=week().best){const rows=bots(id,prog);rows.push({name:playerName(),best:Math.round(mine),me:true,title:title()});rows.sort((a,b)=>b.best-a.best);return rows}
   function weekReward(rank){return rank===1?{coins:500,chest:'legend',badge:'champ'}:rank<=3?{coins:300,chest:'reward',badge:'top10'}:rank<=10?{coins:150,chest:'reward',badge:'top10'}:{coins:50,chest:null}}
   function claimWeek(){const w=st.lastWeekReward;if(!w||w.claimed)return null;w.claimed=true;const R=weekReward(w.rank);Meta.add(R.coins);if(R.badge&&!st.badges.includes(R.badge))st.badges.push(R.badge);save();
     const ch=R.chest?openChest(R.chest):null;return{rank:w.rank,coins:R.coins,chest:ch,badge:R.badge}}

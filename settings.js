@@ -1,3 +1,5 @@
+// pseudo du joueur (choisi au premier lancement)
+const playerName=()=>{try{return JSON.parse(localStorage.getItem('zak.name'))||'Toi'}catch(e){return'Toi'}};
 // ---------- Paramètres du joueur (gardés dans ce navigateur) ----------
 const Settings=(()=>{
   const mobile=matchMedia('(pointer:coarse)').matches;

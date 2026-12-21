@@ -16,7 +16,7 @@ const League=(()=>{
   function season(l){st={league:l,throwN:0,me:0,bots:bots(l),max:Math.max(l,(st&&st.max)||0)};save()}
   try{st=JSON.parse(localStorage.getItem('zak.league'))}catch(e){}
   if(!st||!Array.isArray(st.bots)||LEAGUES[st.league]==null)season(0);
-  function standings(){const rows=st.bots.map(b=>({name:b.name,best:b.best,me:false})).concat([{name:'Toi',best:st.me,me:true}]);
+  function standings(){const rows=st.bots.map(b=>({name:b.name,best:b.best,me:false})).concat([{name:playerName(),best:st.me,me:true}]);
     rows.sort((a,b)=>b.best-a.best||(a.me?-1:1));return rows}
   return{
     get L(){return LEAGUES[st.league]},get max(){return Math.max(st.max||0,st.league)},get idx(){return st.league},get throwN(){return st.throwN},get me(){return st.me},

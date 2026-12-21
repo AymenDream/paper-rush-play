@@ -348,7 +348,7 @@ for(let v=0;v<NV;v++){const sk=pick(SKIN),hr=pick(HAIR),tp=TOPS[v%TOPS.length],p
   const arm=merge([{geo:new THREE.CylinderGeometry(.055,.045,.56,8),m:M4(0,-.28,0),c:tp},{geo:new THREE.SphereGeometry(.05,8,6),m:M4(0,-.6,0),c:sk}]);
   variants.push({body:merge(P),arm})}
 const pMat=vcMat({roughness:.75});
-const people=[];const PN=110,PSPAN=600;
+const people=[];const PN=170,PSPAN=600;
 for(let i=0;i<PN;i++){const s=rnd()<.5?-1:1,z=i<26?-3-rnd()*20:-12-rnd()*PSPAN;let x=s*(3.8+rnd()*4.6);if(z<-12&&rnd()<.45)x=s*(ROAD_X-ROAD_W/2-WALK_W*.5+(rnd()-.5)*1.6);
   people.push({v:i%NV,x,z,fixed:i<26,y:groundH(x,z)+(Math.abs(x)>ROAD_X-ROAD_W/2-WALK_W?.16:0),yaw:rnd()*6.3,ph:rnd()*6.3,shock:0,look:0,sc:.92+rnd()*.16})}
 const pMesh=variants.map((V,vi)=>{const n=people.filter(p=>p.v===vi).length;const b=new THREE.InstancedMesh(V.body,pMat,n),l=new THREE.InstancedMesh(V.arm,pMat,n),r=new THREE.InstancedMesh(V.arm,pMat,n);

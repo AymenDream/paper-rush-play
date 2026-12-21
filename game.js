@@ -162,6 +162,46 @@ function placeObjects(ev){[...thermals,...rings,...pickups,...extras].forEach(o=
   else{const nR=ev==='rings'?11:4;for(let i=0;i<nR;i++){const z=-(10+i*(nR>4?9:22)+R()*6),x=(R()-.5)*8,y=2+R()*3.5;rings.push(mkRing(x,y,z))}}
   const n=Math.min(7,3+matLg());for(let i=0;i<n;i++){const type=PU_POOL[Math.floor(R()*PU_POOL.length)],z=-(8+i*(80+matLg()*14)/n+R()*8),x=(R()-.5)*10,y=2.2+R()*3.5;mkPU(type,x,y,z)}
   addEvent(ev)}
+// ---------- Parcours sans fin : du contenu est créé devant l'avion pendant tout le vol ----------
+const BAL_COLS=['#ff3d7f','#ffd400','#22d3ee','#7dff4d','#8b5cff','#ff7a1a'];
+function mkBalloon(x,y,z){const g=new THREE.Group();const b=shadowed(new THREE.Mesh(balGeo,mat(BAL_COLS[Math.floor(R()*6)],{roughness:.25,metalness:.1})),true,false);g.add(b);
+  const st=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,1.2,4),mat('#ffffff'));st.position.y=-1.2;g.add(st);g.position.set(x,y,z);scene.add(g);extras.push({kind:'balloon',x,y,z,mesh:g,hit:false,ph:R()*6})}
+function mkCoin(x,y,z){const m=shadowed(new THREE.Mesh(coinGeo,coinMat),true,false);m.position.set(x,y,z);scene.add(m);extras.push({kind:'coin',x,y,z,mesh:m,hit:false})}
+function spawnChunk(z0){const ev=run.ev.id,far=Math.min(1,-z0/600),n=2+Math.floor(R()*2+far);
+  const F=[()=>{const x=(R()-.5)*8,y=2.5+R()*4;for(let k=0;k<3;k++)rings.push(mkRing(x+(R()-.5)*1.5,y+(R()-.5),z0-k*6))},
+    ()=>{const x=(R()-.5)*8,y=2.4+R()*4;for(let k=0;k<9;k++)mkCoin(x+Math.sin(k*.5)*2,y+Math.sin(k*.35),z0-k*2)},
+    ()=>mkPU(PU_POOL[Math.floor(R()*PU_POOL.length)],(R()-.5)*9,2.4+R()*4,z0-R()*20),
+    ()=>mkPU(PU_POOL[Math.floor(R()*PU_POOL.length)],(R()-.5)*9,2.4+R()*4,z0-R()*20),
+    ()=>{for(let k=0;k<3;k++)mkBalloon((R()-.5)*12,2.2+R()*5,z0-k*7-R()*4)},
+    ()=>{for(let k=0;k<2;k++){const z=z0-k*12-R()*6,y=2.2+R()*4,x=(R()-.5)*14,m=birdMesh();m.position.set(x,y,z);scene.add(m);extras.push({kind:'bird',x,y,z,mesh:m,hit:false,vx:(R()<.5?-1:1)*(1.5+R()*1.5),ph:R()*6,near:false})}},
+    ()=>{const z=z0-R()*20,x=(R()-.5)*14,r=2.2+R()*1.2;const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,20,28,1,true),thermM);m.position.set(x,10,z);scene.add(m);thermals.push({x,z,r,mesh:m,up:1.2+R()*.5,hit:false})}];
+  for(let i=0;i<n;i++)F[Math.floor(R()*F.length)]();
+  if(R()<.07)rings.push(mkRing((R()-.5)*6,6+R()*3,z0-20,true));
+  if(ev==='mystery'&&R()<.5)mkPU('mystery',(R()-.5)*9,2.4+R()*3,z0-10);
+  if(ev==='pads'&&R()<.6){const z=z0-R()*30,x=(R()-.5)*8,g=new THREE.Group();const b=shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.8,.35,28),mat('#1d1442',{roughness:.6})));b.position.y=.18;g.add(b);
+    const top=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,.05,28),mat('#ff3d7f',{roughness:.4}));top.position.y=.38;g.add(top);g.position.set(x,groundH(x,z),z);scene.add(g);extras.push({kind:'pad',x,y:0,z,mesh:g,hit:false})}}
+// ---------- Portes à choisir : gauche ou droite, chaque vol prend un chemin différent ----------
+const GATES=[
+  {id:'speed',t:'VITESSE +',col:'#ff7a1a',f:()=>{S.v+=3}},{id:'lift',t:'ENVOL !',col:'#22d3ee',f:()=>{S.gam=Math.max(S.gam,.35);S.v+=1}},
+  {id:'glide',t:'PLANÉ +15 %',col:'#7dff4d',f:()=>{P.glide*=1.15;PW.glide*=1.15}},{id:'coins',t:'PIÈCES ×2',col:'#ffd400',f:()=>{run.cmul=Math.min(8,(run.cmul||1)*2)}},
+  {id:'magnet',t:'AIMANT',col:'#e5484d',f:()=>{fxT.magnet=8}},{id:'shield',t:'BOUCLIER',col:'#f2b705',f:()=>{fxT.shield=12}},
+  {id:'wings',t:'MÉGA-AILES',col:'#3fcf5a',f:()=>{fxT.wings=5}},{id:'calm',t:'STOP VENT',col:'#22d3ee',f:()=>{fxT.calm=6}},
+  {id:'risk',t:'PIÈCES ×3\nmais LOURD',col:'#b46bff',f:()=>{run.cmul=Math.min(8,(run.cmul||1)*3);P.glide*=.88;PW.glide*=.88}},
+  {id:'gamble',t:'??? SURPRISE',col:'#ff3d7f',f:()=>{const g=GATES.filter(x=>x.id!=='gamble'&&x.id!=='risk');const x=g[Math.floor(Math.random()*g.length)];x.f();pop(x.t.replace('\n',' '),'p','34%')}}];
+function gateTex(txt,col){const c=document.createElement('canvas');c.width=256;c.height=160;const g=c.getContext('2d');g.fillStyle=col;g.globalAlpha=.85;g.beginPath();(g.roundRect?g.roundRect(6,6,244,148,24):g.rect(6,6,244,148));g.fill();g.globalAlpha=1;
+  g.lineWidth=8;g.strokeStyle='#1d1442';g.stroke();g.font='40px "Lilita One",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;const L=txt.split('\n');
+  L.forEach((l,i)=>{const y=80+(i-(L.length-1)/2)*44;g.strokeText(l,128,y);g.fillStyle='#fff';g.fillText(l,128,y)});const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+function spawnGate(z){const pool=GATES.slice(),pick=()=>pool.splice(Math.floor(R()*pool.length),1)[0];const A=pick(),B=pick(),gx=(R()-.5)*3,grp=new THREE.Group();
+  [[A,-1],[B,1]].forEach(([G,sd])=>{const x=gx+sd*2.4;
+    const cur=new THREE.Mesh(new THREE.PlaneGeometry(4.4,16),new THREE.MeshBasicMaterial({color:C(G.col),transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}));cur.position.set(x,8,0);grp.add(cur);
+    for(const y of[3.2,8.6]){const p=new THREE.Mesh(new THREE.PlaneGeometry(4,2.5),new THREE.MeshBasicMaterial({map:gateTex(G.t,G.col),transparent:true,side:THREE.DoubleSide,depthWrite:false}));p.position.set(x,y,0);grp.add(p)}
+    const post=shadowed(new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,16,10),mat('#ffffff',{roughness:.4})),true,false);post.position.set(x+sd*2.2,8,0);grp.add(post)});
+  const mid=shadowed(new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,16,10),mat('#ffffff',{roughness:.4})),true,false);mid.position.set(gx,8,0);grp.add(mid);
+  grp.position.z=z;scene.add(grp);extras.push({kind:'gate',x:gx,y:0,z,mesh:grp,hit:false,A,B})}
+function streamFill(){if(!run||!S)return;while(S.z-230<run.nextZ){spawnChunk(run.nextZ);run.nextZ-=38}while(S.z-200<run.nextGate){spawnGate(run.nextGate);run.nextGate-=70}
+  // on retire ce qui est loin derrière
+  const behind=o=>o.z>S.z+70&&o.kind!=='target'&&o.kind!=='ghost';
+  for(const L of[rings,pickups,thermals,extras])for(let i=L.length-1;i>=0;i--)if(behind(L[i])){scene.remove(L[i].mesh);L.splice(i,1)}}
 const PU={flame:{name:'FLAMME',col:'#ff7a1a',dur:3},rocket:{name:'FUSÉE',col:'#ff3d7f',dur:1.3},calm:{name:'CALME',col:'#22d3ee',dur:5},
   shield:{name:'BOUCLIER',col:'#f2b705',dur:10},magnet:{name:'AIMANT',col:'#e5484d',dur:7},slow:{name:'RALENTI',col:'#8b5cff',dur:4},
   wings:{name:'MÉGA-AILES',col:'#3fcf5a',dur:5},blink:{name:'TÉLÉPORT',col:'#ff3d7f',dur:.6},mystery:{name:'???',col:'#ffd400',dur:0}};
@@ -335,7 +375,7 @@ function pickMission(ev){if(gameMode==='target')return{def:{ok:r=>r.tgt>=60},txt
   const ms=MISSIONS.filter(m=>gameMode!=='roof'||m.id!=='low'),d=ms[Math.floor(R()*ms.length)],m=d.make(matLg());return Object.assign(m,{def:d})}
 function ready(){mode='ready';paused=false;if(gameMode==='daily'){seed=(today()+daily().tries*7919)%2147483646+1;R=srand}else R=Math.random;
   const ev=pickEvent();run={ev,m:null,gp:[],maxY:0,portals:0,bounces:0,jet:false,ghost:false,flyCoins:0,combo:0,comboT:0,maxCombo:0,rings:0,bubbles:0,balloons:0,dodges:0,low:0,lowT:0,time:0,tgt:0};run.m=pickMission(ev);GG=ev.id==='moon'?G*.7:G;
-  Snd.setHype(true);newWind();placeObjects(ev.id);{const tr=R();World.setTime(tr<.5?'day':tr<.75?'sunset':'night')}tower.visible=gameMode==='roof';showEvent();R=Math.random;fxT=fx0();$('pw').hidden=true;calmBubble.visible=false;drawBest();buildPlane();trailN=0;trailGeo.setDrawRange(0,0);nextMile=10;
+  Snd.setHype(true);newWind();placeObjects(ev.id);run.nextZ=-150;run.nextGate=-48;run.cmul=1;if(gameMode==='career'||gameMode==='train'||gameMode==='daily')streamFill();else{run.nextZ=-1e9;run.nextGate=-1e9}{const tr=R();World.setTime(tr<.5?'day':tr<.75?'sunset':'night')}tower.visible=gameMode==='roof';showEvent();R=Math.random;fxT=fx0();$('pw').hidden=true;calmBubble.visible=false;drawBest();buildPlane();trailN=0;trailGeo.setDrawRange(0,0);nextMile=10;
   const mult=LEAGUES[matLg()].mult;P=Object.assign({},plane,{glide:plane.glide*mult,vt:plane.vt*Math.sqrt(mult)});{const mf=Coll.mutFx();if(mf){if(mf.glide)P.glide*=mf.glide;if(mf.turn)P.turn*=mf.turn;if(mf.eff)P.eff=Math.min(1,(P.eff==null?1:P.eff)*mf.eff)}}PW=Object.assign({},P,{glide:P.glide*1.8});steerS=0;
   S0z=gameMode==='roof'?TOWER_Z:0;S={x:0,y:gameMode==='roof'?TOWER_Y+LAUNCH_H:hill(0,0)+LAUNCH_H,z:S0z,v:0,gam:.12,psi:0,phi:0};$('hint').textContent='TIRE VERS LE BAS !';$('hint').style.display='';$('power').style.display='none';
   document.body.classList.add('ingame');snapCam=true;updHud(0);updMission();updCombo()}
@@ -348,7 +388,7 @@ function launch(power,yaw){S.fuel=3.5;S.v=4+12*power;S.t=0;S.psi=yaw;S.gam=.12+p
 const distOf=()=>Math.hypot(S.x,S.z-S0z);
 function finishRun(d){const r=run;if(!r)return null;{const gh=store.get('ghost',null);if(r.gp&&r.gp.length>3&&(!gh||d>gh.d))store.set('ghost',{d:Math.round(d),p:r.gp})}const tg=extras.find(e=>e.kind==='target');if(tg){const dd=Math.hypot(S.x-tg.x,S.z-tg.z);r.tgtD=dd;r.tgt=dd<1.5?100:dd<3?60:dd<5?30:dd<9?10:0;
     if(r.tgt>=30){pop(r.tgt===100?'DANS LE MILLE !':'DANS LA CIBLE !','l');confetti(r.tgt===100?160:60)}}
-  r.time=flightT;const ok=r.m.def.ok(r,d);const rushOn=Coll.rush().on;let mult=(r.ev.id==='storm'?2:1)*(r.ev.id==='target'&&r.tgt>=30?2:1)*(rushOn?2:1);
+  r.time=flightT;const ok=r.m.def.ok(r,d);const rushOn=Coll.rush().on;let mult=(r.cmul||1)*(r.ev.id==='storm'?2:1)*(r.ev.id==='target'&&r.tgt>=30?2:1)*(rushOn?2:1);
   const distC=Math.round(d/2),missC=ok?25:0,total=Math.round((r.flyCoins+distC)*mult)+missC;Meta.add(total);
   const q=[].concat(Meta.track('throws',1),Meta.track('rings',r.rings),Meta.track('coins',total),Meta.track('dist',d),Meta.track('combo',r.maxCombo),Meta.track('mission',ok?1:0),Meta.track('bubbles',r.bubbles),Meta.track('modes',1,gameMode),Meta.track('balloons',r.balloons));
   let val=null,mrec=false;const md=MODES.find(m=>m.id===gameMode);if(md&&md.unit){val=gameMode==='target'?r.tgt:gameMode==='slalom'?r.rings:Math.round(flightT*10)/10;mrec=Meta.setRec(gameMode,val)}
@@ -419,7 +459,7 @@ const keys={};const kUpd=()=>{steer=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);p
 addEventListener('keydown',e=>{keys[e.key]=1;if(e.key==='Escape'&&document.body.classList.contains('ingame'))togglePause();if(mode==='fly')kUpd()});addEventListener('keyup',e=>{keys[e.key]=0;if(mode==='fly')kUpd()});
 
 // ---------- Menus ----------
-const PANELS=['home','modes','settings','pause','fold','result','leagues','unlock','coll','week','chest'];
+const PANELS=['home','modes','settings','pause','fold','result','leagues','unlock','coll','week','chest','hello'];
 function show(id){PANELS.forEach(p=>$(p).hidden=p!==id);if(id&&id!=='pause'&&id!=='result')document.body.classList.remove('ingame')}
 function goHome(){mode='menu';paused=false;Snd.setHype(false);steerOff();aim=null;drawAim();$('hint').style.display='none';
   renderHome();show('home');
@@ -531,7 +571,9 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
       if(act){$('pw').hidden=false;$('pwn').textContent=PU[act].name;$('pw').style.setProperty('--pwc',PU[act].col);$('pwb').style.width=Math.max(0,fxT[act]/PU[act].dur*100)+'%'}else $('pw').hidden=true;
       for(const r of rings)if(!r.hit&&Math.abs(S.z-r.z)<.5&&Math.hypot(S.x-r.x,S.y-r.y)<r.r+.1){r.hit=true;S.v+=r.big?3:1.5;S.gam=Math.max(S.gam,.05);r.tor.material=ringDone;run.rings++;score(r.big?60:10,r.big?'ANNEAU D’OR !':'BOOST !',r.big?'y':'c');Snd.boost();buzz(15);shake=.12;if(r.big)confetti(60)}
       for(const th of thermals)if(!th.hit&&Math.hypot(S.x-th.x,S.z-th.z)<th.r){th.hit=true;score(5,'ÇA MONTE !','y');Snd.thermal()}
-      for(const e of extras){if(e.hit)continue;const ey=e.mesh.position.y,dd=Math.hypot(S.x-e.x,S.y-ey,S.z-e.z);
+      if((flightT*4|0)!==(run.sf|0)){run.sf=flightT*4;if(run.nextZ>-1e8)streamFill()}
+      for(const e of extras){if(e.hit)continue;if(e.kind==='gate'){if(S.z<e.z){e.hit=true;if(Math.abs(S.x-e.x)<7){const G=S.x<e.x?e.A:e.B;G.f();score(15,G.t.replace('\n',' '),'l');Snd.boost();buzz(25);confetti(25);e.mesh.children.forEach(c=>{if(c.material&&c.material.opacity!==undefined)c.material.opacity*=.4})}}continue}
+        const ey=e.mesh.position.y,dd=Math.hypot(S.x-e.x,S.y-ey,S.z-e.z);
         if(e.kind==='coin'&&dd<1.05){e.hit=true;e.mesh.visible=false;score(3,'','y',true);Snd.tick()}
         else if(e.kind==='balloon'&&dd<1.05){e.hit=true;e.mesh.visible=false;run.balloons++;score(12,'POP !','p');Snd.star(2)}
         else if(e.kind==='portal'&&dd<1.6){e.hit=true;S.z-=24;trailN=0;run.portals++;score(25,'TÉLÉPORTÉ !','p');Snd.warp();confetti(30);shake=.2}
@@ -574,5 +616,9 @@ if(design){try{makePlane()}catch(e){design=null}}
 if(window.claude&&window.claude.hot){const h=window.claude.hot;h.snapshot&&h.snapshot(()=>({}));h.ready&&h.ready(()=>{})}
 function firstRun(){let L=[HALF];const pl=PLANS.find(p=>p.id==='classic')||PLANS[1];for(const[a,b]of pl.steps){const r=foldPaper(L,a,b);if(r.ok)L=r.layers}
   design={layers:L,keelX:80,opts:{},style:{color:'sky',pattern:'stripes'}};store.set('design',design);gameMode='career';store.set('mode','career');makePlane();startGame()}
-World.resize();if(!store.get('onboarded',false)&&!design)firstRun();else goHome();requestAnimationFrame(frame);
+function askName(then){show('hello');const i=$('nameIn');i.value='';setTimeout(()=>i.focus(),100);
+  $('nameGo').onclick=()=>{const v=i.value.trim().replace(/\s+/g,' ');if(v.length<3){$('nameErr').textContent='3 caractères minimum';Snd.err();return}if(!/^[\p{L}\p{N} _.\-]+$/u.test(v)){$('nameErr').textContent='Lettres, chiffres, espace, _ . - seulement';Snd.err();return}
+    store.set('name',v);Snd.unlock&&Snd.unlock();Snd.record();then()};i.onkeydown=e=>{if(e.key==='Enter')$('nameGo').click()}}
+$('setReset').onclick=()=>{if(confirm('Tout effacer et repartir de zéro ?')){localStorage.removeItem('zak.ver');location.reload()}};
+World.resize();if(!store.get('name',null))askName(()=>{if(!store.get('onboarded',false)&&!design)firstRun();else goHome()});else if(!store.get('onboarded',false)&&!design)firstRun();else goHome();requestAnimationFrame(frame);
 }

@@ -237,6 +237,7 @@ body.ingame #pauseBtn{display:flex}body:not(.ingame) #hud{display:none}
     <h2 class="out" style="font-size:44px">PARAMÈTRES</h2>
     <div class="scrollbox" id="setList"></div>
     <p><button class="go" id="setBack">OK</button></p>
+    <p><button class="go alt pk sm" id="setReset">Réinitialiser le jeu</button></p>
   </div>
 </div>
 
@@ -257,6 +258,18 @@ body.ingame #pauseBtn{display:flex}body:not(.ingame) #hud{display:none}
   <div class="fpanel" id="p_tune" hidden><div id="tune"></div></div>
   <div class="fpanel" id="p_style" hidden><div class="shophead"><b>Boutique</b><span class="pill" id="shopCoins"></span></div><div id="colors"></div><div id="patterns"></div></div>
   <div class="ffoot"><button class="go" id="fly">VOLER !</button></div>
+</div>
+
+<div class="panel see" id="hello" hidden>
+  <div class="box">
+    <h1 class="out">PAPER<br><span>RUSH</span></h1>
+    <p style="font:20px 'Lilita One'">Choisis ton pseudo de pilote</p>
+    <p><input id="nameIn" maxlength="14" autocomplete="off" placeholder="Pseudo" style="font:22px 'Lilita One';padding:10px 14px;border:3px solid var(--ink);border-radius:14px;width:80%;text-align:center"></p>
+    <p id="nameErr" style="color:#ff3d7f;min-height:1em"></p>
+    <p><button class="go" id="nameGo">JOUER EN INVITÉ</button></p>
+    <p><button class="go alt sm" disabled>Continuer avec Apple · bientôt</button><button class="go alt sm" disabled>Continuer avec Facebook · bientôt</button></p>
+    <small>Ta progression est gardée sur cet appareil. La connexion à un compte arrivera avec l’app.</small>
+  </div>
 </div>
 
 <div class="panel" id="coll" hidden>
@@ -303,6 +316,8 @@ body.ingame #pauseBtn{display:flex}body:not(.ingame) #hud{display:none}
   </div>
 </div>
 
+<script>// version des données : une nouvelle version repart de zéro, comme une réinstallation
+(function(){try{if(localStorage.getItem('zak.ver')!=='14'){Object.keys(localStorage).filter(k=>k.startsWith('zak.')).forEach(k=>localStorage.removeItem(k));localStorage.setItem('zak.ver','14')}}catch(e){}})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="settings.js"></script>
 <script src="fold.js"></script>
