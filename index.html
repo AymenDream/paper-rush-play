@@ -152,6 +152,22 @@ body.ingame #pauseBtn{display:flex}body:not(.ingame) #hud{display:none}
 .lg b{font:20px "Lilita One"}.lg small{display:block;font-size:12px;line-height:1.3}.lg em{font-style:normal;font-size:12px;background:var(--ink);color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:middle}
 .ubig{font:60px "Lilita One";color:var(--y)}
 #uList{display:grid;gap:8px;margin:8px 0;text-align:left}.un{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;border:3px solid var(--ink);border-radius:14px;padding:6px}.un i{width:56px;height:56px;border-radius:10px;border:3px solid var(--ink);background:#eee center/cover;display:flex;align-items:center;justify-content:center;font:26px "Lilita One";font-style:normal}.un small{display:block;font-size:12px;color:#6b5fb0}.un b{font:18px "Lilita One"}
+
+/* ---------- collection, coffre, classement ---------- */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:4px}
+.card{border:3px solid var(--ink);border-radius:14px;background:#fff;padding:6px 4px;font:13px "Lilita One";color:var(--ink);box-shadow:0 3px 0 var(--ink);position:relative;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer}
+.card .sw{width:46px;height:46px;border-radius:12px;border:3px solid var(--ink);background-size:cover;display:grid;place-items:center;font-size:24px}
+.card.lock{background:#2b2350;color:#9c93c9;cursor:default}.card.lock .sw{background:#1d1442!important;color:#6d63a8;border-color:#6d63a8;filter:none}
+.card.eq{outline:4px solid #7dff4d}.card small{font:11px system-ui;opacity:.8}
+.card .rar{position:absolute;top:-8px;right:-4px;font:10px "Lilita One";padding:1px 6px;border-radius:999px;border:2px solid var(--ink);color:var(--ink)}
+#collTabs .go{font-size:13px;padding:4px 9px;min-height:34px;margin:2px}#collTabs button.on{background:#ffd400}
+.wk{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 8px;border-bottom:2px solid rgba(29,20,66,.12);font:16px "Lilita One";text-align:left}
+.wk small{display:block;font:11px system-ui;color:#7b2dbd}.wk.me{background:#fff6c2;border-radius:10px}.wk.t1 span:first-child{color:#e0a800}
+.strip{display:flex;justify-content:space-between;align-items:center;gap:8px;border:3px solid var(--ink);border-radius:14px;padding:6px 10px;margin:8px 0;background:#fff;font:16px "Lilita One";box-shadow:0 3px 0 var(--ink)}
+.strip.on{background:#ffd400}.strip .go{font-size:15px;padding:4px 12px;min-height:36px}
+#chestBoxArt{font-size:96px;line-height:1.1;animation:shakeC .5s 2}
+@keyframes shakeC{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+#chestOut .card{max-width:180px;margin:8px auto;cursor:default}
 </style>
 </head>
 <body>
@@ -177,11 +193,14 @@ body.ingame #pauseBtn{display:flex}body:not(.ingame) #hud{display:none}
   <div class="box">
     <h1 class="out">PAPER<br><span>RUSH</span></h1>
     <p id="homeInfo" style="margin-top:10px"></p>
+    <div id="rushBox"></div>
+    <div id="chestBox"></div>
     <div id="dailyBox"></div>
     <div id="questBox"></div>
     <div class="menu">
       <button class="go" id="bPlay">JOUER</button>
       <div class="mrow"><button class="go alt" id="bHangar">MON AVION</button><button class="go alt yl" id="bLeagues">LIGUES</button></div>
+      <div class="mrow"><button class="go alt" id="bColl">COLLECTION</button><button class="go alt yl" id="bWeek">CLASSEMENT</button></div>
       <button class="go alt pk" id="bSettings">PARAMÈTRES</button>
     </div>
   </div>
@@ -240,6 +259,35 @@ body.ingame #pauseBtn{display:flex}body:not(.ingame) #hud{display:none}
   <div class="ffoot"><button class="go" id="fly">VOLER !</button></div>
 </div>
 
+<div class="panel" id="coll" hidden>
+  <div class="box">
+    <h2 class="out" style="font-size:40px">COLLECTION</h2>
+    <p id="collInfo"></p>
+    <div class="row" id="collTabs"></div>
+    <div class="scrollbox"><div class="cards" id="collGrid"></div></div>
+    <p><button class="go alt" id="collBack">Retour</button></p>
+  </div>
+</div>
+
+<div class="panel" id="week" hidden>
+  <div class="box">
+    <h2 class="out" style="font-size:38px">CLASSEMENT<br>DE LA SEMAINE</h2>
+    <p id="weekInfo"></p>
+    <div class="scrollbox" id="weekList"></div>
+    <p id="weekRew"></p>
+    <p><button class="go alt" id="weekBack">Retour</button></p>
+  </div>
+</div>
+
+<div class="panel see" id="chest" hidden>
+  <div class="box">
+    <h2 class="out" id="chestTitle" style="font-size:40px">COFFRE</h2>
+    <div id="chestBoxArt"></div>
+    <div id="chestOut"></div>
+    <p><button class="go" id="chestOk">GÉNIAL !</button></p>
+  </div>
+</div>
+
 <div class="panel see" id="result" hidden>
   <div class="box">
     <div id="stamp" hidden>NOUVEAU RECORD !</div>
@@ -249,6 +297,7 @@ body.ingame #pauseBtn{display:flex}body:not(.ingame) #hud{display:none}
     <div id="rinfo"></div>
     <div id="table"></div>
     <div class="stat"><span class="pill" id="rplane"></span><span class="pill" id="rfold"></span><span class="pill" id="rbest"></span></div>
+    <p id="adRow"></p>
     <p><button class="go" id="again">RELANCER</button></p>
     <p><button class="go alt" id="refold">Modifier l’avion</button><button class="go alt pk" id="toMenu">Menu</button></p>
   </div>
@@ -262,6 +311,7 @@ body.ingame #pauseBtn{display:flex}body:not(.ingame) #hud{display:none}
 <script src="meta.js"></script>
 <script src="world.js"></script>
 <script src="plane3d.js"></script>
+<script src="collect.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
